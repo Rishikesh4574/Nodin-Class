@@ -1,20 +1,31 @@
 import html
-
+import numpy as np
+from datetime import datetime
 import streamlit as st
-
+import pandas as pd
 from src.components.footer import footer_dashboard
 from src.components.header import header_dashboard
 from src.database.db import (
     check_teacher_exists,
     create_teacher,
     teacher_login,
+    get_teacher_subject,
+    get_attendence_for_teacher
 )
+from src.pipelines.face_pipeline import predict_attendence
+from src.database.config import supabase_admin
 from src.ui.style_base_layout import (
     style_background_dashboard,
     style_base_layout,
     style_teacher_registration,
 )
 
+from src.components.dialog_create_subject import create_subject_dialog
+from src.components.dialog_share_subject import share_subject_dialog
+from src.components.dialog_add_photo import add_photos_dialog
+from src.components.dialog_attendence_results import attendence_result_dialog
+from src.components.dialog_voice_attendence import voice_attendence_dialog
+from src.components.subject_card import subject_card
 
 def teacher_dashboard():
     style_background_dashboard()
@@ -28,12 +39,234 @@ def teacher_dashboard():
     teacher_name = html.escape(str(teacher_data.get("name", teacher_data.get("username", ""))))
 
     with st.container(key="teacher_dashboard_wrapper"):
-        st.markdown(
-            f'<h2 class="teacher-dashboard-title">Welcome, {teacher_name}</h2>',
-            unsafe_allow_html=True,
-        )
+        with st.container(key="teacher_dashboard_topbar"):
+            c1, c2 = st.columns([1.15, 1], vertical_alignment="center")
+
+            with c1:
+                header_dashboard()
+
+            with c2:
+                st.markdown(
+                    f'<h2 class="teacher-dashboard-welcome">Welcome, {teacher_name}</h2>',
+                    unsafe_allow_html=True,
+                )
+                if st.button("Logout", type="secondary", key="loginbackbtn", shortcut="ctrl+backspace"):
+                    st.session_state["is_logged_in"] = False
+                    del st.session_state.teacher_data
+                    st.rerun()
+
+        if "current_teacher_tab" not in st.session_state:
+            st.session_state.current_teacher_tab = "take_attendence"
+
+        tab1, tab2, tab3 = st.columns(3)
+
+        with tab1:
+            type1 = "primary" if st.session_state.current_teacher_tab == "take_attendence" else "tertiary"
+            if st.button("Take Attendance", type=type1, width="stretch", icon=":material/ar_on_you:"):
+                st.session_state.current_teacher_tab = "take_attendence"
+                st.rerun()
+
+        with tab2:
+            type2 = "primary" if st.session_state.current_teacher_tab == "manage_subjects" else "tertiary"
+            if st.button("Manage Subjects", type=type2, width="stretch", icon=":material/book_ribbon:"):
+                st.session_state.current_teacher_tab = "manage_subjects"
+                st.rerun()
+
+        with tab3:
+            type3 = "primary" if st.session_state.current_teacher_tab == "attendence_records" else "tertiary"
+            if st.button("Attendance Records", type=type3, width="stretch", icon=":material/cards_stack:"):
+                st.session_state.current_teacher_tab = "attendence_records"
+                st.rerun()
+
+        st.divider()
+
+        if st.session_state.current_teacher_tab == "take_attendence":
+            teacher_tab_take_attendence()
+        elif st.session_state.current_teacher_tab == "manage_subjects":
+            teacher_tab_manage_subjects()
+        elif st.session_state.current_teacher_tab == "attendence_records":
+            teacher_tab_attendence_records()
+
+        footer_dashboard()
+
+def teacher_tab_take_attendence():
+    teacher_id = st.session_state.teacher_data["teacher_id"]
+    st.markdown('<h2 class="teacher-section-title">Take AI Attendance</h2>', unsafe_allow_html=True)
+
+    if "attendence_images" not in st.session_state:
+        st.session_state.attendence_images = []
+
+    subjects = get_teacher_subject(teacher_id=teacher_id)
+
+    if not subjects:
+        st.warning("You haven't created a subject yet! Please create one to begin!")
+        return
+
+    subject_options = {f"{s['name']} - {s['subject_code']}": s["subject_id"] for s in subjects}
+
+    col1, col2 = st.columns([3, 1], vertical_alignment="bottom")
+
+    with col1:
+        selected_subject_label = st.selectbox("Select Subject", options=list(subject_options.keys()))
+
+    with col2:
+        if st.button("Add Photos", type="primary", icon=":material/photo_prints:", width="stretch"):
+            add_photos_dialog()
+
+    selected_subject_id = subject_options[selected_subject_label]
+
+    st.divider()
+
+    if st.session_state.attendence_images:
+        st.markdown('<h2 class="teacher-section-title">Added Photos</h2>', unsafe_allow_html=True)
+        galary_cols = st.columns(4)
+
+        for idx, img in enumerate(st.session_state.attendence_images):
+            with galary_cols[idx % 4]:
+                st.image(img, width="stretch", caption=f"Photo {idx + 1}")
+
+    c1, c2, c3 = st.columns(3)
+
+    has_photos = bool(st.session_state.attendence_images)
+    with c1:
+        if st.button("Clear all photos", width="stretch", type="tertiary", icon=":material/delete:", disabled=not has_photos):
+            st.session_state.attendence_images = []
+            st.rerun()
+
+    with c2:
+        if st.button("Run Face Analysis", width="stretch", type="secondary", icon=":material/analytics:", disabled=not has_photos):
+            with st.spinner("Deep scanning classroom photos..."):
+                all_detected_id = {}
+
+                for idx, img in enumerate(st.session_state.attendence_images):
+                    img_np = np.array(img.convert("RGB"))
+                    detected, _, _ = predict_attendence(img_np)
+
+                    if detected:
+                        for sid in detected.keys():
+                            student_id = int(sid)
+                            all_detected_id.setdefault(student_id, []).append(f"Photo {idx + 1}")
+
+                enrolled_res = supabase_admin.table("subject_students").select("*, students(*)").eq("subject_id", selected_subject_id).execute()
+                enrolled_students = enrolled_res.data
+
+                if not enrolled_students:
+                    st.warning("No students enrolled in this course")
+                else:
+                    results, attendence_to_log = [], []
+
+                    current_timestamp = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+
+                    for node in enrolled_students:
+                        student = node["students"]
+                        sources = all_detected_id.get(int(student["student_id"]), [])
+                        is_present = len(sources) > 0
+
+                        results.append({
+                            "Name": student["name"],
+                            "ID": student["student_id"],
+                            "Source": ", ".join(sources) if is_present else "-",
+                            "Status": "✅ Present" if is_present else "❌ Absent"
+                        })
+
+                        attendence_to_log.append({
+                            "student_id": student["student_id"],
+                            "subject_id": selected_subject_id,
+                            "timestamp": current_timestamp,
+                            "is_present": bool(is_present)
+                        })
+
+                    attendence_result_dialog(pd.DataFrame(results), attendence_to_log)
+
+    with c3:
+        if st.button("Use Voice Attendance", type="primary", width="stretch", icon=":material/mic:"):
+            voice_attendence_dialog(selected_subject_id)
 
 
+
+
+
+
+def teacher_tab_manage_subjects():
+    teacher_id = st.session_state.teacher_data["teacher_id"]
+    col1, col2 = st.columns([1, 1], vertical_alignment="center")
+    with col1:
+        st.markdown('<h2 class="teacher-section-title">Manage<br/>Subjects</h2>', unsafe_allow_html=True)
+    with col2:
+        if st.button("Create New Subject", type="secondary", width="stretch"):
+            create_subject_dialog(teacher_id)
+
+
+    # list all subjects
+    subjects = get_teacher_subject(teacher_id)
+    if subjects:
+        for sub in subjects:
+            stats = [
+                ("👥", "Students", sub["total_students"]),
+                ("🕰️", "Classes", sub["total_classes"])
+            ]
+            sub_name = sub.get("name") or sub.get("subject_name", "")
+            sub_code = sub.get("subject_code") or sub.get("subject_id", "")
+
+            def share_btn(s_name=sub_name, s_code=sub_code):
+                if st.button(f"Share Code: {s_name}", key=f"Share_{s_code}", type="secondary", icon=":material/share:"):
+                    share_subject_dialog(s_name, s_code)
+                st.space()
+
+            subject_card(
+                name=sub_name,
+                code=sub_code,
+                section=sub.get("section", ""),
+                stats=stats,
+                footer_callback=share_btn
+            )
+    else:
+        st.info("NO SUBJECTS FOUND. CREATE ONE ABOVE")
+
+def teacher_tab_attendence_records():
+    st.markdown('<h2 class="teacher-section-title">Attendance Records</h2>', unsafe_allow_html=True)
+
+    teacher_id = st.session_state.teacher_data["teacher_id"]
+
+    records = get_attendence_for_teacher(teacher_id)
+
+    if not records:
+        st.info("No attendance records found yet.")
+        return
+
+    data = []
+
+    for r in records:
+        ts = r.get("timestamp")
+
+        data.append({
+            "ts_group": ts.split(".")[0] if ts else None,
+            "Time": datetime.fromisoformat(ts).strftime("%Y-%m-%d %I:%M %p") if ts else "N/A",
+            "Subject": r["subjects"]["name"],
+            "Subject Code": r["subjects"]["subject_code"],
+            "is_present": bool(r.get("is_present", False)),
+        })
+
+    df = pd.DataFrame(data)
+
+    summary = (
+        df.groupby(["ts_group", "Time", "Subject", "Subject Code"])
+        .agg(
+            present_count=("is_present", "sum"),
+            total_count=("is_present", "count")
+        ).reset_index()
+    )
+
+    summary["Attendance Stats"] = (
+        "✅ " + summary["present_count"].astype(str) + " / " + summary["total_count"].astype(str) + " Students"
+    )
+
+    display_df = (
+        summary.sort_values(by="ts_group", ascending=False)
+        [["Time", "Subject", "Subject Code", "Attendance Stats"]]
+    )
+
+    st.dataframe(display_df, width="stretch", hide_index=True)
 def login_teacher(username, password):
     if not username or not password:
         return False

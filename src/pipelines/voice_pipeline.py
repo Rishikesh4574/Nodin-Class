@@ -3,10 +3,24 @@ import numpy as np
 import io
 import librosa
 import streamlit as st
+import torch
+
 
 @st.cache_resource
 def load_voice_encoder():
-    return VoiceEncoder()
+    # PyTorch 2.6+ defaults torch.load(..., weights_only=True), which fails
+    # on resemblyzer's legacy checkpoint format.
+    original_torch_load = torch.load
+
+    def _torch_load_legacy(*args, **kwargs):
+        kwargs.setdefault("weights_only", False)
+        return original_torch_load(*args, **kwargs)
+
+    torch.load = _torch_load_legacy
+    try:
+        return VoiceEncoder()
+    finally:
+        torch.load = original_torch_load
 
 
 def get_voice_embedding(audio_bytes):

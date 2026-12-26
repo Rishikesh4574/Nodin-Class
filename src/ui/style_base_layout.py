@@ -334,26 +334,140 @@ def style_teacher_registration():
 
             .block-container:has(.st-key-teacher_dashboard_wrapper),
             [data-testid="stMainBlockContainer"]:has(.st-key-teacher_dashboard_wrapper) {
-                padding-top: 2.5rem !important;
-                padding-bottom: 1rem !important;
+                padding-top: 2rem !important;
+                padding-bottom: 1.5rem !important;
             }
 
             .st-key-teacher_dashboard_wrapper {
+                box-sizing: border-box !important;
                 margin-left: auto !important;
                 margin-right: auto !important;
-                max-width: 900px !important;
+                max-width: 820px !important;
                 width: 100% !important;
+                gap: 1.15rem !important;
             }
 
-            .st-key-teacher_dashboard_wrapper .teacher-dashboard-title {
-                color: #2B2D42 !important;
-                font-family: 'Climate Crisis', sans-serif !important;
-                font-size: 1.8rem !important;
-                font-weight: 400 !important;
-                line-height: 1.2 !important;
+            .st-key-teacher_dashboard_wrapper > div[data-testid="stVerticalBlock"] {
+                gap: 1.15rem !important;
+            }
+
+            .st-key-teacher_dashboard_topbar .dashboard-header {
+                align-items: center !important;
+                display: flex !important;
+                gap: 12px !important;
+                justify-content: flex-start !important;
+                margin: 0 !important;
+            }
+
+            .st-key-teacher_dashboard_topbar .dashboard-header img {
+                display: block !important;
+                flex-shrink: 0 !important;
+                height: 74px !important;
+            }
+
+            .st-key-teacher_dashboard_topbar .dashboard-title {
+                font-size: 2rem !important;
+                line-height: 1.02 !important;
                 margin: 0 !important;
                 padding: 0 !important;
-                text-align: center !important;
+                text-align: left !important;
+            }
+
+            .st-key-teacher_dashboard_topbar .teacher-dashboard-welcome {
+                color: #2B2D42 !important;
+                font-family: 'Outfit', sans-serif !important;
+                font-size: 1.7rem !important;
+                font-weight: 500 !important;
+                line-height: 1.2 !important;
+                margin: 0 0 0.75rem !important;
+                padding: 0 !important;
+                text-align: left !important;
+            }
+
+            .st-key-teacher_dashboard_topbar div[data-testid="stButton"] {
+                display: flex !important;
+                justify-content: flex-start !important;
+            }
+
+            .st-key-teacher_dashboard_topbar button[kind="secondary"] {
+                background-color: #EB459E !important;
+                border: none !important;
+                border-radius: 1.5rem !important;
+                color: #FFFFFF !important;
+                font-size: 0.92rem !important;
+                padding: 10px 22px !important;
+            }
+
+            .st-key-teacher_dashboard_wrapper .teacher-section-title {
+                color: #2B2D42 !important;
+                font-family: 'Climate Crisis', sans-serif !important;
+                font-size: 1.65rem !important;
+                font-weight: 400 !important;
+                line-height: 1.15 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                text-align: left !important;
+            }
+
+            .st-key-teacher_dashboard_wrapper div[data-testid="stSelectbox"] label {
+                color: #2B2D42 !important;
+                font-family: 'Outfit', sans-serif !important;
+                font-size: 0.88rem !important;
+                font-weight: 500 !important;
+                margin-bottom: 0.3rem !important;
+            }
+
+            .st-key-teacher_dashboard_wrapper div[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
+                background-color: #F2F3FA !important;
+                border: none !important;
+                border-radius: 0.5rem !important;
+                color: #1E1E2F !important;
+                font-family: 'Outfit', sans-serif !important;
+            }
+
+            .st-key-teacher_dashboard_wrapper div[data-testid="stDivider"] hr,
+            .st-key-teacher_dashboard_wrapper hr {
+                border-color: rgba(30, 30, 47, 0.14) !important;
+                margin: 0.25rem 0 0.5rem !important;
+            }
+
+            .st-key-teacher_dashboard_wrapper button[kind="primary"] {
+                background-color: #5865F2 !important;
+                border: none !important;
+                border-radius: 1.5rem !important;
+                color: #FFFFFF !important;
+                font-weight: 500 !important;
+                padding: 10px 20px !important;
+            }
+
+            .st-key-teacher_dashboard_wrapper button[kind="secondary"] {
+                background-color: #EB459E !important;
+                border: none !important;
+                border-radius: 1.5rem !important;
+                color: #FFFFFF !important;
+                font-weight: 500 !important;
+                padding: 10px 20px !important;
+            }
+
+            .st-key-teacher_dashboard_wrapper button[kind="tertiary"] {
+                background-color: #000000 !important;
+                border: none !important;
+                border-radius: 1.5rem !important;
+                color: #FFFFFF !important;
+                font-weight: 500 !important;
+                padding: 10px 20px !important;
+            }
+
+            .st-key-teacher_dashboard_wrapper button:disabled {
+                opacity: 0.5 !important;
+            }
+
+            .st-key-teacher_dashboard_wrapper .nodin-footer,
+            .st-key-teacher_dashboard_wrapper div[data-testid="stMarkdownContainer"] p.nodin-footer {
+                color: #1E1E2F !important;
+                font-size: 0.95rem !important;
+                font-weight: 700 !important;
+                margin: 1.25rem 0 0 !important;
             }
         </style>
         """, unsafe_allow_html=True)
@@ -684,6 +798,116 @@ def style_student_screen():
                 font-size: 0.95rem !important;
                 font-weight: 700 !important;
                 margin: 0.85rem 0 0 !important;
+            }
+
+            /* Student Dashboard layout & sizing */
+            .block-container:has(.st-key-student_dashboard_wrapper),
+            [data-testid="stMainBlockContainer"]:has(.st-key-student_dashboard_wrapper) {
+                padding-top: 2rem !important;
+                padding-bottom: 1.5rem !important;
+            }
+
+            .st-key-student_dashboard_wrapper {
+                box-sizing: border-box !important;
+                margin-left: auto !important;
+                margin-right: auto !important;
+                max-width: 820px !important;
+                width: 100% !important;
+                gap: 1.25rem !important;
+            }
+
+            .st-key-student_dashboard_wrapper > div[data-testid="stVerticalBlock"] {
+                gap: 1.25rem !important;
+            }
+
+            .st-key-student_dashboard_topbar .dashboard-header {
+                align-items: center !important;
+                display: flex !important;
+                gap: 12px !important;
+                justify-content: flex-start !important;
+                margin: 0 !important;
+            }
+
+            .st-key-student_dashboard_topbar .dashboard-header img {
+                display: block !important;
+                flex-shrink: 0 !important;
+                height: 74px !important;
+            }
+
+            .st-key-student_dashboard_topbar .dashboard-title {
+                font-size: 2rem !important;
+                line-height: 1.02 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                text-align: left !important;
+            }
+
+            .st-key-student_dashboard_topbar .student-dashboard-welcome {
+                color: #2B2D42 !important;
+                font-family: 'Outfit', sans-serif !important;
+                font-size: 1.7rem !important;
+                font-weight: 500 !important;
+                line-height: 1.2 !important;
+                margin: 0 0 0.75rem !important;
+                padding: 0 !important;
+                text-align: left !important;
+            }
+
+            .st-key-student_dashboard_topbar div[data-testid="stButton"] {
+                display: flex !important;
+                justify-content: flex-start !important;
+            }
+
+            .st-key-student_dashboard_topbar button[kind="secondary"] {
+                background-color: #EB459E !important;
+                border: none !important;
+                border-radius: 1.5rem !important;
+                color: #FFFFFF !important;
+                font-size: 0.92rem !important;
+                padding: 10px 22px !important;
+            }
+
+            .st-key-student_dashboard_wrapper .student-enrolled-title {
+                color: #2B2D42 !important;
+                font-family: 'Climate Crisis', sans-serif !important;
+                font-size: 1.65rem !important;
+                font-weight: 400 !important;
+                line-height: 1.15 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                text-align: left !important;
+            }
+
+            .st-key-student_dashboard_wrapper button[kind="primary"] {
+                background-color: #5865F2 !important;
+                border: none !important;
+                border-radius: 1.5rem !important;
+                color: #FFFFFF !important;
+                font-weight: 500 !important;
+                padding: 10px 22px !important;
+            }
+
+            .st-key-student_dashboard_wrapper div[data-testid="stDivider"] hr,
+            .st-key-student_dashboard_wrapper hr {
+                border-color: rgba(30, 30, 47, 0.14) !important;
+                margin: 0.25rem 0 0.5rem !important;
+            }
+
+            .st-key-student_dashboard_wrapper button[kind="tertiary"] {
+                background-color: #000000 !important;
+                border: none !important;
+                border-radius: 1.5rem !important;
+                color: #FFFFFF !important;
+                font-weight: 500 !important;
+                padding: 10px 20px !important;
+            }
+
+            .st-key-student_dashboard_wrapper .nodin-footer,
+            .st-key-student_dashboard_wrapper div[data-testid="stMarkdownContainer"] p.nodin-footer {
+                color: #1E1E2F !important;
+                font-size: 0.95rem !important;
+                font-weight: 700 !important;
+                margin: 1.25rem 0 0 !important;
             }
         </style>
         """, unsafe_allow_html=True)
